@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML To Image Studio - HTML কোড থেকে ছবি বানান</title>
+<style>
+:root{
+        --bg:#f3f4f1;
+        --panel:#ffffff;
+        --panel-border:#d9dcd4;
+        --ink:#171a17;
+        --muted:#5c665c;
+        --field:#fbfbf9;
+        --field-border:#c9cdc2;
+        --accent:#15803d;
+        --accent-ink:#ffffff;
+        --accent-soft:#e7f4ec;
+        --btn:#eceee8;
+        --btn-ink:#171a17;
+        --ok:#15803d;
+        --err:#b91c1c;
+        --stage-bg:#000000;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0e1113;
+          --panel:#16191d;
+          --panel-border:#2b3036;
+          --ink:#eef1ee;
+          --muted:#9aa79c;
+          --field:#0b0e10;
+          --field-border:#333a41;
+          --accent:#22c55e;
+          --accent-ink:#06130a;
+          --accent-soft:#12241a;
+          --btn:#23282e;
+          --btn-ink:#eef1ee;
+          --ok:#4ade80;
+          --err:#f87171;
+          --stage-bg:#000000;
+        }
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--bg);
+        color:var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+        font-size:16px;
+        line-height:1.5;
+        -webkit-text-size-adjust:100%;
+      }
+      button, select, textarea{ font:inherit; }
+      button, select{ min-height:44px; }
+      .wrap{ max-width:880px; margin:0 auto; padding:14px 14px 40px; }
+      .top{ text-align:center; padding:18px 14px 6px; }
+      .top h1{ margin:0; font-size:26px; }
+      .top p{ margin:6px 0 0; color:var(--muted); }
+      .panel{
+        background:var(--panel);
+        border:1px solid var(--panel-border);
+        border-radius:14px;
+        padding:14px;
+        margin-bottom:14px;
+      }
+      .step{
+        display:flex; align-items:center; gap:9px;
+        font-weight:700; font-size:17px; margin:0 0 10px;
+      }
+      .num{
+        display:inline-flex; align-items:center; justify-content:center;
+        width:26px; height:26px; border-radius:50%;
+        background:var(--accent); color:var(--accent-ink);
+        font-size:15px; font-weight:800; flex:none;
+      }
+      #frameWrap{
+        position:relative;
+        background:var(--stage-bg);
+        border-radius:10px;
+        overflow:hidden;
+        width:100%;
+        aspect-ratio:16/9;
+      }
+      #stage{
+        position:absolute; top:0; left:0;
+        border:0; display:block; background:var(--stage-bg);
+        transform-origin:0 0; pointer-events:none;
+      }
+      #ph{
+        position:absolute; inset:0; z-index:1;
+        display:flex; align-items:center; justify-content:center;
+        text-align:center; padding:16px;
+        color:#8a8f8a; background:#101214; font-size:15px;
+      }
+      .msg{ margin:10px 2px 0; font-size:14px; color:var(--muted); min-height:21px; }
+      textarea{
+        width:100%; height:190px; resize:vertical;
+        background:var(--field); color:var(--ink);
+        border:1px solid var(--field-border); border-radius:10px;
+        padding:12px; font-size:13.5px; line-height:1.55;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        outline:none;
+      }
+      textarea:focus{ border-color:var(--accent); }
+      .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+      .cnt{ font-size:13px; color:var(--muted); margin-right:auto; }
+      .btn{
+        padding:10px 16px; border-radius:10px; cursor:pointer;
+        background:var(--btn); color:var(--btn-ink);
+        border:1px solid var(--panel-border); font-weight:600;
+      }
+      .btn:active{ transform:scale(.98); }
+      .btn-preview{
+        background:var(--accent-soft); color:var(--ink);
+        border-color:var(--accent);
+      }
+      .grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      @media (max-width:480px){ .grid{ grid-template-columns:1fr; } }
+      label{ display:block; font-size:13.5px; color:var(--muted); margin-bottom:5px; font-weight:600; }
+      select{
+        width:100%; padding:10px 12px; border-radius:10px;
+        background:var(--field); color:var(--ink);
+        border:1px solid var(--field-border); outline:none;
+      }
+      select:focus{ border-color:var(--accent); }
+      .btn-dl{
+        width:100%; margin-top:14px; padding:15px;
+        background:var(--accent); color:var(--accent-ink);
+        border:none; border-radius:12px;
+        font-size:18px; font-weight:800; cursor:pointer; min-height:54px;
+      }
+      .btn-dl:disabled{ opacity:.55; cursor:wait; }
+      .btn-dl:active{ transform:scale(.99); }
+      #out{ margin:12px 2px 0; font-size:15px; font-weight:700; min-height:23px; }
+      #out.ok{ color:var(--ok); }
+      #out.err{ color:var(--err); }
+      .note{ margin:8px 2px 0; font-size:13px; color:var(--muted); }
+      #result{ margin-top:12px; display:none; }
+      #resultImg{
+        display:block; width:100%; height:auto;
+        border:1px solid var(--panel-border); border-radius:10px;
+        background:var(--stage-bg);
+      }
+      #resultInfo{ margin:8px 2px 0; font-size:14px; font-weight:700; }
+      #resultTip{ margin:4px 2px 0; font-size:14px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="top"><h1>🖼️ HTML To Image Studio</h1><p>HTML কোড পেস্ট করুন — প্রিভিউ দেখুন — ছবি ডাউনলোড করুন</p></div>
+<main class="wrap">
+
+      <!-- ১. প্রিভিউ -->
+      <section class="panel">
+        <p class="step"><span class="num">১</span> প্রিভিউ</p>
+        <div id="frameWrap">
+          <div id="ph">কোড পেস্ট করলে প্রিভিউ এখানে আসবে</div>
+          <iframe id="stage" title="প্রিভিউ" sandbox="allow-scripts allow-same-origin"></iframe>
+        </div>
+        <p class="msg" id="msg">নিচে HTML কোড পেস্ট করুন — প্রিভিউ নিজে নিজেই আসবে।</p>
+      </section>
+
+      <!-- ২. কোড -->
+      <section class="panel">
+        <p class="step"><span class="num">২</span> HTML কোড পেস্ট করুন</p>
+        <textarea id="code" placeholder="এখানে HTML কোড পেস্ট করুন..." spellcheck="false"></textarea>
+        <div class="row">
+          <span class="cnt" id="cnt">কোড: ০ অক্ষর</span>
+          <button class="btn" type="button" id="sampleBtn">নমুনা</button>
+          <button class="btn" type="button" id="clearBtn">মুছুন</button>
+          <button class="btn btn-preview" type="button" id="previewBtn">প্রিভিউ দেখুন</button>
+        </div>
+      </section>
+
+      <!-- ৩. সাইজ ও ডাউনলোড -->
+      <section class="panel">
+        <p class="step"><span class="num">৩</span> সাইজ বেছে নিয়ে ডাউনলোড করুন</p>
+        <div class="grid">
+          <div>
+            <label for="res">ছবির সাইজ</label>
+            <select id="res">
+              <option value="1920x1080" selected>ল্যান্ডস্কেপ — 1920 × 1080</option>
+              <option value="3840x2160">ল্যান্ডস্কেপ 4K — 3840 × 2160</option>
+              <option value="2560x1440">ল্যান্ডস্কেপ QHD — 2560 × 1440</option>
+              <option value="1080x1920">ভার্টিকাল — 1080 × 1920 (Reels / Shorts)</option>
+              <option value="1080x1080">স্কয়ার — 1080 × 1080</option>
+            </select>
+          </div>
+          <div>
+            <label for="fmt">ফরম্যাট</label>
+            <select id="fmt">
+              <option value="png" selected>PNG (সেরা মান)</option>
+              <option value="jpg">JPG (ছোট ফাইল)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-dl" type="button" id="dlBtn">⬇ ছবি ডাউনলোড করুন</button>
+        <p id="out" role="status"></p>
+        <div id="result">
+          <img id="resultImg" alt="তৈরি ছবি" />
+          <p id="resultInfo"></p>
+          <p id="resultTip">ছবি তৈরি হয়ে গেছে! অটো-ডাউনলোড না হলে ছবিটার ওপর চেপে ধরে ‘ছবি সেভ করুন / Save image’ চাপুন।</p>
+        </div>
+        <p class="note">যে সাইজ বেছে নেবেন, ছবি ঠিক ওই পিক্সেল সাইজেই তৈরি হবে। ক্যানভাস (canvas) দিয়ে বানানো ডিজাইন সবচেয়ে নির্ভুলভাবে ডাউনলোড হয়।</p>
+      </section>
+
+    </main>
+
+    <!-- বিল্ট-ইন নমুনা ডিজাইন -->
+    <script type="text/plain" id="sampleTpl"><!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  *{margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{
+    background: radial-gradient(57vw 36vw at 18% 22%, #14532d 0%, rgba(20,83,45,0) 55%),
+                radial-gradient(52vw 42vw at 85% 80%, #7c2d12 0%, rgba(124,45,18,0) 55%),
+                linear-gradient(135deg, #052e16 0%, #0a1f14 55%, #1c0a02 100%);
+    font-family: sans-serif; position: relative;
+  }
+  .orb{position:absolute;border-radius:50%;opacity:.75}
+  .o1{width:17.7vw;height:17.7vw;left:8%;top:12%;background:radial-gradient(circle at 35% 35%, #bbf7d0, #22c55e 60%, rgba(34,197,94,0) 72%)}
+  .o2{width:11.5vw;height:11.5vw;right:14%;top:20%;background:radial-gradient(circle at 35% 35%, #fef3c7, #f59e0b 60%, rgba(245,158,11,0) 72%)}
+  .o3{width:7.8vw;height:7.8vw;left:26%;bottom:16%;background:radial-gradient(circle at 35% 35%, #fde68a, #d97706 60%, rgba(217,119,6,0) 72%);opacity:.6}
+  .o4{width:4.7vw;height:4.7vw;right:30%;bottom:26%;background:radial-gradient(circle at 35% 35%, #dcfce7, #16a34a 60%, rgba(22,163,74,0) 72%);opacity:.65}
+  .o5{width:3.1vw;height:3.1vw;left:55%;top:14%;background:radial-gradient(circle at 35% 35%, #fff7ed, #fb923c 60%, rgba(251,146,60,0) 72%);opacity:.7}
+  .title{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    text-align:center;color:#f0fdf4;width:100%;
+  }
+  .title h1{font-size:4.8vw;letter-spacing:.2vw;font-weight:900;text-shadow:0 .3vw 2vw rgba(0,0,0,.55)}
+  .title p{font-size:1.6vw;letter-spacing:.55vw;color:#fde68a;margin-top:.5vw}
+</style>
+</head>
+<body>
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <div class="orb o4"></div>
+  <div class="orb o5"></div>
+  <div class="title"><h1>BACKGROUND</h1><p>DESIGN</p></div>
+</body>
+</html></script>
+
+<script>
+var stage = document.getElementById('stage');
+      var codeEl = document.getElementById('code');
+      var msgEl = document.getElementById('msg');
+      var outEl = document.getElementById('out');
+      var cntEl = document.getElementById('cnt');
+      var phEl = document.getElementById('ph');
+      var frameWrap = document.getElementById('frameWrap');
+      var dlBtn = document.getElementById('dlBtn');
+      var resultEl = document.getElementById('result');
+      var resultImg = document.getElementById('resultImg');
+      var resultInfo = document.getElementById('resultInfo');
+      var resultUrl = null;
+      var debounceTimer = null;
+      var exporting = false;
+
+      var BN = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+      function bnNum(n){ return String(n).replace(/[0-9]/g, function(d){ return BN[+d]; }); }
+
+      function getRes(){
+        var v = document.getElementById('res').value.split('x');
+        return { W: parseInt(v[0],10), H: parseInt(v[1],10) };
+      }
+
+      function layoutStage(full){
+        var r = getRes();
+        var W = full ? r.W : Math.min(r.W, 1920);
+        var H = Math.round(r.H * (W / r.W));
+        frameWrap.style.aspectRatio = r.W + ' / ' + r.H;
+        var wrapW = frameWrap.clientWidth || 320;
+        stage.style.width = W + 'px';
+        stage.style.height = H + 'px';
+        stage.style.transform = 'scale(' + (wrapW / W) + ')';
+      }
+
+      function updateShape(){
+        if (!exporting) layoutStage(false);
+      }
+
+      function makeFullHtml(h){
+        if (h.indexOf('<html') !== -1) return h;
+        return '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden}</style></head><body>' + h + '</body></html>';
+      }
+
+      function makeExportHtml(h, W, H){
+        var fix = '<style>html,body{width:' + W + 'px!important;height:' + H + 'px!important;overflow:hidden!important;margin:0!important;padding:0!important;position:relative!important}</style>';
+        if (h.indexOf('<html') !== -1){
+          if (h.indexOf('</head>') !== -1) return h.replace('</head>', fix + '</head>');
+          return fix + h;
+        }
+        return '<!DOCTYPE html><html><head><meta charset="UTF-8">' + fix + '</head><body>' + h + '</body></html>';
+      }
+
+      function showPreview(){
+        var h = codeEl.value;
+        if (!h || h.length < 10){
+          msgEl.textContent = '⚠️ আগে কোড পেস্ট করুন।';
+          return;
+        }
+        phEl.style.display = 'none';
+        layoutStage(false);
+        stage.srcdoc = makeFullHtml(h);
+        msgEl.textContent = '✅ প্রিভিউ লোড হয়েছে। পছন্দ হলে নিচ থেকে ডাউনলোড করুন।';
+      }
+
+      function setOut(text, cls){
+        outEl.textContent = text;
+        outEl.className = cls || '';
+      }
+
+      function hasExternalRefs(doc){
+        try {
+          var linked = doc.querySelectorAll('img[src], link[href]');
+          for (var i = 0; i < linked.length; i++){
+            var v = linked[i].getAttribute('src') || linked[i].getAttribute('href') || '';
+            if (/^https?:\/\//i.test(v) || /^\/\//.test(v)) return true;
+          }
+          var styles = doc.querySelectorAll('style');
+          for (var j = 0; j < styles.length; j++){
+            var t = styles[j].textContent || '';
+            if (/url\(\s*['"]?https?:\/\//i.test(t) || /@import/i.test(t)) return true;
+          }
+          var styled = doc.querySelectorAll('[style]');
+          for (var k = 0; k < styled.length; k++){
+            if (/url\(\s*['"]?https?:\/\//i.test(styled[k].getAttribute('style') || '')) return true;
+          }
+        } catch(e){}
+        return false;
+      }
+
+      var resCache = {};
+      function blobToDataUrl(blob){
+        return new Promise(function(resolve, reject){
+          var fr = new FileReader();
+          fr.onload = function(){ resolve(fr.result); };
+          fr.onerror = function(){ reject(new Error('ext')); };
+          fr.readAsDataURL(blob);
+        });
+      }
+      function fetchAsDataUrl(url){
+        if (!resCache[url]){
+          resCache[url] = fetch(url, { mode: 'cors' }).then(function(r){
+            if (!r.ok) throw new Error('ext');
+            return r.blob();
+          }).then(blobToDataUrl).catch(function(){ throw new Error('ext'); });
+        }
+        return resCache[url];
+      }
+      function fetchCssText(url){
+        return fetch(url, { mode: 'cors' }).then(function(r){
+          if (!r.ok) throw new Error('ext');
+          return r.text();
+        }).catch(function(){ throw new Error('ext'); });
+      }
+      function resolveUrl(u, base){
+        try { return new URL(u, base).href; } catch(e){ return u; }
+      }
+      async function inlineCssUrls(css, base, depth){
+        depth = depth || 0;
+        if (depth < 3){
+          var importRe = /@import\s+(?:url\(\s*)?['"]?([^'"\)\s]+)['"]?\s*\)?\s*;/g;
+          var imports = [], m;
+          while ((m = importRe.exec(css)) !== null) imports.push({ full: m[0], url: m[1] });
+          for (var i = 0; i < imports.length; i++){
+            var impUrl = resolveUrl(imports[i].url, base);
+            var impCss = await inlineCssUrls(await fetchCssText(impUrl), impUrl, depth + 1);
+            css = css.split(imports[i].full).join(impCss);
+          }
+        }
+        var urlRe = /url\(\s*(['"]?)([^'\")]+)\1\s*\)/g;
+        var found = [], m2;
+        while ((m2 = urlRe.exec(css)) !== null){
+          var u = m2[2].trim();
+          if (u && u.indexOf('data:') !== 0 && u.indexOf('blob:') !== 0 && u.charAt(0) !== '#' && found.indexOf(u) === -1) found.push(u);
+        }
+        var map = {};
+        for (var j = 0; j < found.length; j++){
+          map[found[j]] = await fetchAsDataUrl(resolveUrl(found[j], base));
+        }
+        return css.replace(/url\(\s*(['"]?)([^'\")]+)\1\s*\)/g, function(all, q, u){
+          var key = u.trim();
+          return map[key] ? 'url("' + map[key] + '")' : all;
+        });
+      }
+      async function inlineExternalResources(clone, base){
+        var links = clone.querySelectorAll('link[href]');
+        for (var i = links.length - 1; i >= 0; i--){
+          var rel = (links[i].getAttribute('rel') || '').toLowerCase();
+          var href = links[i].getAttribute('href') || '';
+          if (rel.indexOf('stylesheet') === -1) continue;
+          if (!/^https?:\/\//i.test(href) && href.indexOf('//') !== 0) continue;
+          var abs = href.indexOf('//') === 0 ? 'https:' + href : href;
+          var st = clone.ownerDocument.createElement('style');
+          st.textContent = await inlineCssUrls(await fetchCssText(abs), abs, 0);
+          if (links[i].parentNode) links[i].parentNode.replaceChild(st, links[i]);
+        }
+        var imgs = clone.querySelectorAll('img[src]');
+        for (var j = 0; j < imgs.length; j++){
+          var src = imgs[j].getAttribute('src') || '';
+          if (/^https?:\/\//i.test(src) || src.indexOf('//') === 0){
+            imgs[j].setAttribute('src', await fetchAsDataUrl(src.indexOf('//') === 0 ? 'https:' + src : src));
+          }
+        }
+        var styles = clone.querySelectorAll('style');
+        for (var k = 0; k < styles.length; k++){
+          var t = styles[k].textContent || '';
+          if (/url\(\s*['"]?https?:\/\//i.test(t) || /@import/i.test(t)){
+            styles[k].textContent = await inlineCssUrls(t, base, 0);
+          }
+        }
+        var styled = clone.querySelectorAll('[style]');
+        for (var n = 0; n < styled.length; n++){
+          var s = styled[n].getAttribute('style') || '';
+          if (/url\(\s*['"]?https?:\/\//i.test(s)){
+            styled[n].setAttribute('style', await inlineCssUrls(s, base, 0));
+          }
+        }
+      }
+
+      async function buildSvg(doc, W, H, outW, outH){
+        var clone = doc.documentElement.cloneNode(true);
+        clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+        var scripts = clone.querySelectorAll('script');
+        for (var i = scripts.length - 1; i >= 0; i--){
+          if (scripts[i].parentNode) scripts[i].parentNode.removeChild(scripts[i]);
+        }
+        await inlineExternalResources(clone, doc.baseURI);
+        var xhtml = new XMLSerializer().serializeToString(clone);
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="' + outW + '" height="' + outH + '" viewBox="0 0 ' + W + ' ' + H + '">'
+          + '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">'
+          + xhtml
+          + '</foreignObject></svg>';
+      }
+
+      function svgToCanvas(svgText, W, H){
+        return new Promise(function(resolve, reject){
+          var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var img = new Image();
+          var done = false;
+          var to = setTimeout(function(){
+            if (!done){ done = true; URL.revokeObjectURL(url); reject(new Error('svg timeout')); }
+          }, 15000);
+          img.onload = function(){
+            if (done) return; done = true; clearTimeout(to);
+            try {
+              var c = document.createElement('canvas');
+              c.width = W; c.height = H;
+              var cx = c.getContext('2d');
+              if (!cx) throw new Error('no ctx');
+              cx.drawImage(img, 0, 0, W, H);
+              URL.revokeObjectURL(url);
+              resolve(c);
+            } catch(e){ URL.revokeObjectURL(url); reject(e); }
+          };
+          img.onerror = function(){
+            if (!done){ done = true; clearTimeout(to); URL.revokeObjectURL(url); reject(new Error('svg load')); }
+          };
+          img.src = url;
+        });
+      }
+
+      async function captureSvg(doc, W, H){
+        try {
+          return await svgToCanvas(await buildSvg(doc, W, H, W, H), W, H);
+        } catch(e) {
+          if (e && e.message === 'ext') throw e;
+          try {
+            var hw = Math.round(W / 2), hh = Math.round(H / 2);
+            return await svgToCanvas(await buildSvg(doc, W, H, hw, hh), hw, hh);
+          } catch(e2) {
+            if ((e2 && e2.message === 'ext') || hasExternalRefs(doc)) throw new Error('ext');
+            throw e2;
+          }
+        }
+      }
+
+      function canvasToBlob(cv, fmt){
+        return new Promise(function(resolve){
+          try { cv.toBlob(function(b){ resolve(b); }, fmt === 'jpg' ? 'image/jpeg' : 'image/png', 0.92); }
+          catch(e){ resolve(null); }
+        });
+      }
+
+      function waitForIframe(ifr, ms){
+        return new Promise(function(resolve){
+          var done = false;
+          function fin(){ if (!done){ done = true; resolve(); } }
+          ifr.onload = fin;
+          setTimeout(fin, ms);
+        });
+      }
+
+      function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+      async function downloadImage(){
+        var h = codeEl.value;
+        if (!h || h.length < 10){ setOut('⚠️ আগে HTML কোড পেস্ট করুন।', 'err'); return; }
+        var fmt = document.getElementById('fmt').value;
+        var r = getRes(); var W = r.W, H = r.H;
+        dlBtn.disabled = true;
+        exporting = true;
+        setOut('⏳ ছবি তৈরি হচ্ছে... একটু অপেক্ষা করুন।', '');
+
+        try {
+          phEl.style.display = 'none';
+          layoutStage(true);
+          var loaded = waitForIframe(stage, 5000);
+          stage.srcdoc = makeExportHtml(h, W, H);
+          await loaded;
+          try {
+            var fdoc = stage.contentDocument;
+            if (fdoc && fdoc.fonts && fdoc.fonts.ready) await Promise.race([fdoc.fonts.ready, sleep(1500)]);
+          } catch(e){}
+          await sleep(1100);
+
+          var doc = null, win = null;
+          try { doc = stage.contentDocument; win = stage.contentWindow; } catch(e){ doc = null; }
+          if (!doc || !doc.body) throw new Error('no doc');
+
+          var out = document.createElement('canvas');
+          out.width = W; out.height = H;
+          var ctx = out.getContext('2d');
+          if (!ctx) throw new Error('no ctx');
+          if (fmt === 'jpg'){ ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H); }
+
+          var canvases = doc.querySelectorAll('canvas');
+          var best = null, bestArea = 0;
+          for (var i = 0; i < canvases.length; i++){
+            var a = canvases[i].width * canvases[i].height;
+            if (canvases[i].width > 0 && a > bestArea){ best = canvases[i]; bestArea = a; }
+          }
+
+          if (best){
+            ctx.drawImage(best, 0, 0, W, H);
+          } else {
+            setOut('⏳ ছবি তৈরি হচ্ছে... (ডিজাইন ক্যাপচার হচ্ছে)', '');
+            var shot = await captureSvg(doc, W, H);
+            ctx.drawImage(shot, 0, 0, W, H);
+            try { ctx.getImageData(0, 0, 1, 1); } catch(e){ throw new Error('ext'); }
+          }
+
+          var outW = W, outH = H;
+          var blob = await canvasToBlob(out, fmt);
+          if (!blob){
+            var half = document.createElement('canvas');
+            half.width = Math.round(W / 2); half.height = Math.round(H / 2);
+            var hctx = half.getContext('2d');
+            if (fmt === 'jpg'){ hctx.fillStyle = '#000000'; hctx.fillRect(0, 0, half.width, half.height); }
+            hctx.drawImage(out, 0, 0, half.width, half.height);
+            blob = await canvasToBlob(half, fmt);
+            if (blob){ outW = half.width; outH = half.height; }
+          }
+          if (!blob) throw new Error('no blob');
+
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'background-' + outW + 'x' + outH + '.' + fmt;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+
+          if (resultUrl && resultUrl !== url) URL.revokeObjectURL(resultUrl);
+          resultUrl = url;
+          resultImg.src = url;
+          resultInfo.textContent = 'তৈরি ছবি — সাইজ: ' + bnNum(outW) + ' × ' + bnNum(outH) + ' পিক্সেল';
+          resultEl.style.display = 'block';
+
+          if (outW === W){
+            setOut('✅ ডাউনলোড হয়ে গেছে! সাইজ: ' + bnNum(W) + ' × ' + bnNum(H) + ' | ফাইল: ' + (blob.size / 1024 / 1024).toFixed(2) + ' MB', 'ok');
+          } else {
+            setOut('✅ ডাউনলোড হয়ে গেছে! ফোনের সীমাবদ্ধতায় সাইজ: ' + bnNum(outW) + ' × ' + bnNum(outH) + ' | ফাইল: ' + (blob.size / 1024 / 1024).toFixed(2) + ' MB', 'ok');
+          }
+        } catch(e) {
+          if (e && e.message === 'ext'){
+            setOut('❌ এই ডিজাইনে বাইরের ওয়েবসাইট থেকে ছবি বা ফন্ট লোড হয় — সেগুলোসহ ছবি তৈরি করা যায় না। বাইরের ছবি/ফন্টের লিংক ছাড়া ডিজাইন ব্যবহার করুন।', 'err');
+          } else {
+            setOut('❌ ছবি তৈরি করা যায়নি। ফোনে 4K সাইজ ভারী হতে পারে — ছোট সাইজ (1920 × 1080) বেছে আবার চেষ্টা করুন।', 'err');
+          }
+        } finally {
+          exporting = false;
+          layoutStage(false);
+          if (codeEl.value.length >= 10) stage.srcdoc = makeFullHtml(codeEl.value);
+          dlBtn.disabled = false;
+        }
+      }
+
+      codeEl.addEventListener('input', function(){
+        cntEl.textContent = 'কোড: ' + bnNum(codeEl.value.length) + ' অক্ষর';
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function(){
+          if (codeEl.value.length >= 10) showPreview();
+        }, 700);
+      });
+
+      document.getElementById('previewBtn').addEventListener('click', showPreview);
+
+      document.getElementById('sampleBtn').addEventListener('click', function(){
+        var s = document.getElementById('sampleTpl').textContent;
+        codeEl.value = s;
+        cntEl.textContent = 'কোড: ' + bnNum(s.length) + ' অক্ষর';
+        showPreview();
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', function(){
+        codeEl.value = '';
+        cntEl.textContent = 'কোড: ০ অক্ষর';
+        stage.srcdoc = '';
+        phEl.style.display = 'flex';
+        msgEl.textContent = 'মুছে ফেলা হয়েছে। নতুন কোড পেস্ট করুন।';
+        setOut('', '');
+        if (resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl = null; }
+        resultImg.removeAttribute('src');
+        resultEl.style.display = 'none';
+      });
+
+      document.getElementById('res').addEventListener('change', updateShape);
+      dlBtn.addEventListener('click', downloadImage);
+      window.addEventListener('resize', updateShape);
+
+      updateShape();
+</script>
+</body>
+</html>
